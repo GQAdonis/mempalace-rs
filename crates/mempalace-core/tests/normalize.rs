@@ -27,6 +27,10 @@ fn test_slack_json_normalizes() {
     let json = include_str!("fixtures/slack_export.json");
     let output = normalize_content(json, Some("json"));
     assert!(!output.is_empty());
+    assert!(
+        output.contains('>'),
+        "Slack output should contain > markers"
+    );
 }
 
 #[test]

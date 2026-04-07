@@ -189,7 +189,7 @@ fn try_slack_json(data: &Value) -> Option<String> {
     let mut messages: Vec<(String, String)> = Vec::new();
     let mut seen_users: std::collections::HashMap<String, String> =
         std::collections::HashMap::new();
-    let mut last_role = "assistant".to_string();
+    let mut last_was_user = false;
     for item in list {
         if item.get("type").and_then(|v| v.as_str()) != Some("message") {
             continue;
@@ -212,17 +212,15 @@ fn try_slack_json(data: &Value) -> Option<String> {
         let role = if let Some(existing) = seen_users.get(&user_id) {
             existing.clone()
         } else {
-            let new_role = if seen_users.is_empty() {
+            let new_role = if !last_was_user {
                 "user".to_string()
-            } else if last_role == "user" {
-                "assistant".to_string()
             } else {
-                "user".to_string()
+                "assistant".to_string()
             };
             seen_users.insert(user_id, new_role.clone());
             new_role
         };
-        last_role = role.clone();
+        last_was_user = role == "user";
         messages.push((role, text));
     }
     if messages.len() >= 2 {
