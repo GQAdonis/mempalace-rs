@@ -14,3 +14,4 @@ chrono        = { workspace = true }
 regex         = { workspace = true }
 async-trait   = { workspace = true }
 tokio         = { workspace = true }
+dirs          = "5"
