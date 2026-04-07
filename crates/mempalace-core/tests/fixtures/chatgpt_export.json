@@ -1,0 +1,1 @@
+{"title":"Test","mapping":{"node1":{"message":{"author":{"role":"user"},"content":{"parts":["What is Rust?"]}},"children":["node2"]},"node2":{"message":{"author":{"role":"assistant"},"content":{"parts":["Rust is a systems language."]}}}}}
