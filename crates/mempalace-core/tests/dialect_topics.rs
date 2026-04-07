@@ -22,7 +22,7 @@ fn test_extract_key_sentence_prefers_decision_words() {
 fn test_key_sentence_truncates_at_55_chars() {
     let long = "a ".repeat(100);
     let sentence = extract_key_sentence(&long);
-    assert!(sentence.len() <= 58); // 55 + "..."
+    assert!(sentence.len() <= 55); // 52 chars of content + "..."
 }
 
 #[test]

@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::sync::LazyLock;
 
 use regex::Regex;
 
@@ -38,6 +39,18 @@ static DECISION_WORDS: &[&str] = &[
     "insight",
 ];
 
+static WORD_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"[a-zA-Z][a-zA-Z_-]{2,}").expect("valid regex")
+});
+
+static SPLIT_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"[.!?\n]+").expect("valid regex")
+});
+
+static STOP_WORDS_SET: LazyLock<std::collections::HashSet<&'static str>> = LazyLock::new(|| {
+    STOP_WORDS.iter().copied().collect()
+});
+
 /// Extract up to `max_topics` significant topic words from `text`.
 ///
 /// Algorithm:
@@ -46,18 +59,13 @@ static DECISION_WORDS: &[&str] = &[
 /// 3. Boost capitalized words (+2) and CamelCase/underscore/hyphen words (+2).
 /// 4. Sort by descending score, return top `max_topics` lowercased words.
 pub fn extract_topics(text: &str, max_topics: usize) -> Vec<String> {
-    let stop_words: std::collections::HashSet<&str> = STOP_WORDS.iter().copied().collect();
-
-    // Matches words with at least 3 chars total: one letter followed by 2+ letters/underscores/hyphens
-    let word_re = Regex::new(r"[a-zA-Z][a-zA-Z_-]{2,}").expect("valid regex");
-
     // frequency map (case-preserved original word)
     let mut freq: HashMap<String, (usize, String)> = HashMap::new(); // lower -> (count, first_seen)
 
-    for m in word_re.find_iter(text) {
+    for m in WORD_RE.find_iter(text) {
         let word = m.as_str();
         let lower = word.to_lowercase();
-        if stop_words.contains(lower.as_str()) {
+        if STOP_WORDS_SET.contains(lower.as_str()) {
             continue;
         }
         let entry = freq.entry(lower.clone()).or_insert((0, word.to_string()));
@@ -106,18 +114,15 @@ pub fn extract_key_sentence(text: &str) -> String {
         return String::new();
     }
 
-    let split_re = Regex::new(r"[.!?\n]+").expect("valid regex");
-    let lower_decision: Vec<String> = DECISION_WORDS.iter().map(|w| w.to_lowercase()).collect();
-
-    let best = split_re
+    let best = SPLIT_RE
         .split(text)
         .map(|s| s.trim())
         .filter(|s| s.len() > 10)
         .map(|sentence| {
-            let lower = sentence.to_lowercase();
+            let s_lower = sentence.to_lowercase();
             let mut score: i64 = 0;
-            for dw in &lower_decision {
-                if lower.contains(dw.as_str()) {
+            for &w in DECISION_WORDS {
+                if s_lower.contains(w) {
                     score += 2;
                 }
             }
