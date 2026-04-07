@@ -3,6 +3,7 @@
 Cargo.lock
 
 # Git worktrees
+.worktrees
 .worktrees/
 
 # Environment & secrets
