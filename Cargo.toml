@@ -1,6 +1,48 @@
+[workspace]
+members = [
+    "crates/mempalace-core",
+    "crates/mempalace-surreal",
+    "crates/mempalace-pg",
+    ".",
+]
+resolver = "2"
+
+[workspace.dependencies]
+tokio         = { version = "1", features = ["full"] }
+serde         = { version = "1", features = ["derive"] }
+serde_json    = "1"
+thiserror     = "2"
+anyhow        = "1"
+tracing       = "0.1"
+uuid          = { version = "1", features = ["v4"] }
+chrono        = { version = "0.4", features = ["serde"] }
+regex         = "1"
+async-trait   = "0.1"
+
 [package]
-name = "mempalace-rs"
+name    = "mempalace-rs"
 version = "0.1.0"
 edition = "2024"
 
+[[bin]]
+name = "mempalace-rs"
+path = "src/main.rs"
+
 [dependencies]
+mempalace-core    = { path = "crates/mempalace-core" }
+mempalace-surreal = { path = "crates/mempalace-surreal", optional = true }
+mempalace-pg      = { path = "crates/mempalace-pg", optional = true }
+clap              = { version = "4", features = ["derive", "env"] }
+anyhow            = { workspace = true }
+tokio             = { workspace = true }
+tracing           = { workspace = true }
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[features]
+default          = ["surreal-embedded"]
+surreal-embedded = ["dep:mempalace-surreal", "mempalace-surreal/embedded"]
+surreal-ws       = ["dep:mempalace-surreal", "mempalace-surreal/ws"]
+pg               = ["dep:mempalace-pg"]
+http-server      = []
+integration      = []
+wasm             = []
