@@ -32,12 +32,10 @@ static EMOTION_SIGNALS: &[(&str, &str)] = &[
 pub fn detect_emotions(text: &str) -> Vec<String> {
     let text_lower = text.to_lowercase();
     let mut detected: Vec<String> = Vec::new();
-    let mut seen: std::collections::HashSet<&str> = std::collections::HashSet::new();
 
     for (keyword, code) in EMOTION_SIGNALS {
-        if text_lower.contains(keyword) && !seen.contains(code) {
+        if text_lower.contains(keyword) && !detected.contains(&code.to_string()) {
             detected.push(code.to_string());
-            seen.insert(code);
         }
     }
 
@@ -48,6 +46,10 @@ pub fn detect_emotions(text: &str) -> Vec<String> {
 /// Encode a slice of emotion strings into a compact `+`-joined string.
 ///
 /// Takes up to 3 emotions; empty slice returns `""`.
-pub fn encode_emotions(emotions: &[String]) -> String {
-    emotions[..emotions.len().min(3)].join("+")
+pub fn encode_emotions(emotions: &[impl AsRef<str>]) -> String {
+    emotions[..emotions.len().min(3)]
+        .iter()
+        .map(|e| e.as_ref())
+        .collect::<Vec<_>>()
+        .join("+")
 }

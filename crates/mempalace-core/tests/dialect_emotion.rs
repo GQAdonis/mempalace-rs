@@ -45,6 +45,6 @@ fn test_encode_emotions_caps_at_three() {
 
 #[test]
 fn test_encode_empty_returns_empty_string() {
-    let result = encode_emotions(&[]);
+    let result = encode_emotions(&[] as &[&str]);
     assert_eq!(result, "");
 }

@@ -44,12 +44,10 @@ static FLAG_SIGNALS: &[(&str, &str)] = &[
 pub fn detect_flags(text: &str) -> Vec<String> {
     let text_lower = text.to_lowercase();
     let mut detected: Vec<String> = Vec::new();
-    let mut seen: std::collections::HashSet<&str> = std::collections::HashSet::new();
 
     for (keyword, flag) in FLAG_SIGNALS {
-        if text_lower.contains(keyword) && !seen.contains(flag) {
+        if text_lower.contains(keyword) && !detected.contains(&flag.to_string()) {
             detected.push(flag.to_string());
-            seen.insert(flag);
         }
     }
 
