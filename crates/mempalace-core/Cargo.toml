@@ -1,7 +1,7 @@
 [package]
 name    = "mempalace-core"
-version = "0.1.0"
-edition = "2024"
+version.workspace = true
+edition.workspace = true
 
 [dependencies]
 serde         = { workspace = true }
@@ -14,4 +14,3 @@ chrono        = { workspace = true }
 regex         = { workspace = true }
 async-trait   = { workspace = true }
 tokio         = { workspace = true }
-dirs          = "5"

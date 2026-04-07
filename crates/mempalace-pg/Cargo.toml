@@ -1,12 +1,12 @@
 [package]
 name    = "mempalace-pg"
-version = "0.1.0"
-edition = "2024"
+version.workspace = true
+edition.workspace = true
 
 [dependencies]
 mempalace-core  = { path = "../mempalace-core" }
-sqlx            = { version = "0.8", features = ["postgres", "runtime-tokio", "macros", "uuid", "chrono"] }
-pgvector        = { version = "0.4", features = ["sqlx"] }
+sqlx            = { workspace = true }
+pgvector        = { workspace = true }
 tokio           = { workspace = true }
 serde           = { workspace = true }
 thiserror       = { workspace = true }

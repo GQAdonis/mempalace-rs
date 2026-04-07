@@ -1,4 +1,7 @@
 [workspace]
+# "." includes the root as both workspace manifest AND binary crate.
+# This is intentional — the binary lives at src/main.rs per the project plan.
+# Tooling (cargo-deny, etc.) handles this correctly with resolver = "2".
 members = [
     "crates/mempalace-core",
     "crates/mempalace-surreal",
@@ -7,8 +10,12 @@ members = [
 ]
 resolver = "2"
 
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+
 [workspace.dependencies]
-tokio         = { version = "1", features = ["full"] }
+tokio         = { version = "1", features = ["rt", "rt-multi-thread", "macros", "sync", "io-util", "fs", "time"] }
 serde         = { version = "1", features = ["derive"] }
 serde_json    = "1"
 thiserror     = "2"
@@ -18,11 +25,14 @@ uuid          = { version = "1", features = ["v4"] }
 chrono        = { version = "0.4", features = ["serde"] }
 regex         = "1"
 async-trait   = "0.1"
+surrealdb     = { version = "2", default-features = false, features = ["kv-mem"] }
+sqlx          = { version = "0.8", features = ["postgres", "runtime-tokio", "macros", "uuid", "chrono"] }
+pgvector      = { version = "0.4", features = ["sqlx"] }
 
 [package]
 name    = "mempalace-rs"
-version = "0.1.0"
-edition = "2024"
+version.workspace = true
+edition.workspace = true
 
 [[bin]]
 name = "mempalace-rs"
@@ -34,7 +44,7 @@ mempalace-surreal = { path = "crates/mempalace-surreal", optional = true }
 mempalace-pg      = { path = "crates/mempalace-pg", optional = true }
 clap              = { version = "4", features = ["derive", "env"] }
 anyhow            = { workspace = true }
-tokio             = { workspace = true }
+tokio             = { version = "1", features = ["full"] }
 tracing           = { workspace = true }
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
