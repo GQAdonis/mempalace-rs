@@ -32,13 +32,13 @@ fn test_detect_caps_at_three() {
 }
 
 #[test]
-fn test_encode_joins_with_plus() {
+fn test_encode_emotions_joins_with_plus() {
     let result = encode_emotions(&["vul".to_string(), "joy".to_string()]);
     assert_eq!(result, "vul+joy");
 }
 
 #[test]
-fn test_encode_caps_at_three() {
+fn test_encode_emotions_caps_at_three() {
     let result = encode_emotions(&["vul".to_string(), "joy".to_string(), "fear".to_string(), "trust".to_string()]);
     assert_eq!(result.split('+').count(), 3);
 }
