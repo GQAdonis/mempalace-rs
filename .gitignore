@@ -2,6 +2,9 @@
 /target/
 Cargo.lock
 
+# Git worktrees
+.worktrees/
+
 # Environment & secrets
 .env
 .env.*
