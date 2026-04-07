@@ -1,0 +1,42 @@
+# Build artifacts — largest exclusion, saves minutes on COPY
+target/
+
+# Version control
+.git/
+.gitignore
+
+# Local env files (secrets must come from runtime env or Docker secrets)
+.env
+.env.*
+
+# Docker files themselves (no recursion)
+Dockerfile
+.dockerignore
+docker-compose*.yml
+
+# Documentation & assets
+*.md
+assets/
+benchmarks/
+benches/
+examples/
+hooks/
+
+# Local palace data
+.mempalace/
+palace/
+docker/data/
+postgres-data/
+surrealdb-data/
+
+# IDE
+.idea/
+.vscode/
+
+# Logs
+*.log
+logs/
+
+# Test artifacts
+coverage/
+lcov.info

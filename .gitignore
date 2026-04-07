@@ -1,0 +1,43 @@
+# Rust
+/target/
+Cargo.lock
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.swp
+*.swo
+.DS_Store
+
+# Docker local volumes
+.docker/
+docker/data/
+postgres-data/
+surrealdb-data/
+
+# Palace data (user data — never commit)
+.mempalace/
+palace/
+
+# Build artifacts
+*.pdb
+*.exe
+
+# Benchmark outputs
+benchmarks/results/
+benches/results/
+criterion/
+
+# Logs
+*.log
+logs/
+
+# Generated WASM artifacts
+pkg/
+wasm-pack.log

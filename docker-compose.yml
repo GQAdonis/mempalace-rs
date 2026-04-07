@@ -1,0 +1,159 @@
+services:
+
+  # ── mempalace HTTP server ────────────────────────────────────────────────────
+  mempalace:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # Enable both backends; switch active backend via MEMPALACE_STORAGE env var at runtime
+        FEATURES: "http-server,surreal-ws,pg"
+    image: mempalace-rs:latest
+    restart: unless-stopped
+    ports:
+      - "${MEMPALACE_HTTP_PORT:-8080}:8080"
+    environment:
+      MEMPALACE_PALACE_PATH: /data/palace
+
+      # ── Storage backend selection ──────────────────────────────────────────
+      # "surrealdb" | "postgres" — which store handles vector search + metadata
+      MEMPALACE_STORAGE: ${MEMPALACE_STORAGE:-surrealdb}
+
+      # ── SurrealDB (default) ────────────────────────────────────────────────
+      SURREAL_URL: ws://surrealdb:8000/rpc
+      SURREAL_USER: ${SURREAL_USER:-root}
+      SURREAL_PASS: ${SURREAL_PASS:-root}
+      SURREAL_NS: ${SURREAL_NS:-mempalace}
+      SURREAL_DB: ${SURREAL_DB:-palace}
+
+      # ── PostgreSQL + pgvector (alternative) ───────────────────────────────
+      DATABASE_URL: postgres://${POSTGRES_USER:-mempalace}:${POSTGRES_PASSWORD:-mempalace}@postgres:5432/${POSTGRES_DB:-mempalace}
+
+      # ── Reranking ─────────────────────────────────────────────────────────
+      # passthrough | rrf | cross_encoder | llm
+      MEMPALACE_RERANKER: ${MEMPALACE_RERANKER:-passthrough}
+      MEMPALACE_RERANKER_ENDPOINT: ${MEMPALACE_RERANKER_ENDPOINT:-}
+      MEMPALACE_RERANKER_MODEL: ${MEMPALACE_RERANKER_MODEL:-}
+
+      # ── HTTP streaming ─────────────────────────────────────────────────────
+      MEMPALACE_HTTP_HOST: 0.0.0.0
+      MEMPALACE_HTTP_PORT: 8080
+      # SSE keepalive interval in seconds
+      MEMPALACE_SSE_KEEPALIVE: ${MEMPALACE_SSE_KEEPALIVE:-15}
+    volumes:
+      - palace-data:/data/palace
+      # Mount identity.txt and config files from host if present
+      - ${MEMPALACE_CONFIG_DIR:-./config}:/home/mempalace/.mempalace:ro
+    depends_on:
+      surrealdb:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "mempalace-rs", "health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  # ── SurrealDB server ─────────────────────────────────────────────────────────
+  surrealdb:
+    image: surrealdb/surrealdb:latest
+    restart: unless-stopped
+    command:
+      - start
+      - --log=${SURREAL_LOG_LEVEL:-warn}
+      - --user=${SURREAL_USER:-root}
+      - --pass=${SURREAL_PASS:-root}
+      - --bind=0.0.0.0:8000
+      # Persistent RocksDB storage; swap to "memory" for ephemeral/test deployments
+      - file:/data/surreal.db
+    ports:
+      - "${SURREAL_HTTP_PORT:-8000}:8000"
+    volumes:
+      - surreal-data:/data
+    environment:
+      SURREAL_LOG: ${SURREAL_LOG_LEVEL:-warn}
+    healthcheck:
+      test: ["CMD", "/surreal", "isready", "--conn", "http://localhost:8000"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  # ── PostgreSQL + pgvector ────────────────────────────────────────────────────
+  postgres:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-mempalace}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mempalace}
+      POSTGRES_DB: ${POSTGRES_DB:-mempalace}
+      # Tune for vector workloads
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --lc-collate=C --lc-ctype=C"
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      # Init script enables pgvector and creates the drawers table with vector column
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=vector
+      - -c
+      - max_connections=${POSTGRES_MAX_CONNECTIONS:-100}
+      - -c
+      - work_mem=${POSTGRES_WORK_MEM:-64MB}
+      - -c
+      # IVFFlat index maintenance — tune based on dataset size
+      - ivfflat.probes=${PGVECTOR_IVF_PROBES:-10}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mempalace} -d ${POSTGRES_DB:-mempalace}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  # ── SurrealDB Studio (optional, dev only) ────────────────────────────────────
+  surreal-studio:
+    image: surrealdb/surrealist:latest
+    restart: unless-stopped
+    profiles:
+      - dev
+    ports:
+      - "${STUDIO_PORT:-8001}:8080"
+    depends_on:
+      - surrealdb
+
+volumes:
+  palace-data:
+    driver: local
+  surreal-data:
+    driver: local
+  postgres-data:
+    driver: local
+
+# ── Usage notes ──────────────────────────────────────────────────────────────
+#
+# Default (SurrealDB backend):
+#   docker compose up
+#
+# PostgreSQL backend:
+#   MEMPALACE_STORAGE=postgres docker compose up
+#
+# Dev mode (includes SurrealDB Studio at :8001):
+#   docker compose --profile dev up
+#
+# Production overrides via .env file:
+#   cp .env.example .env && edit .env
+#   docker compose up -d
+#
+# Streaming proxy config (nginx):
+#   location /mcp {
+#       proxy_pass         http://mempalace:8080;
+#       proxy_buffering    off;
+#       proxy_cache        off;
+#       proxy_set_header   X-Accel-Buffering no;
+#       proxy_read_timeout 3600s;
+#   }
