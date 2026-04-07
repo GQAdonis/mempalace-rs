@@ -17,7 +17,10 @@ fn test_from_json_roundtrip() {
 #[test]
 fn test_default_reranker_is_passthrough() {
     let cfg = MempalaceConfig::default();
-    assert_eq!(cfg.reranker, mempalace_core::config::RerankerKind::Passthrough);
+    assert_eq!(
+        cfg.reranker,
+        mempalace_core::config::RerankerKind::Passthrough
+    );
 }
 
 #[test]
