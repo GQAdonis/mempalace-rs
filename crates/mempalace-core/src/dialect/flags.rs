@@ -46,7 +46,7 @@ pub fn detect_flags(text: &str) -> Vec<String> {
     let mut detected: Vec<String> = Vec::new();
 
     for (keyword, flag) in FLAG_SIGNALS {
-        if text_lower.contains(keyword) && !detected.contains(&flag.to_string()) {
+        if text_lower.contains(keyword) && !detected.iter().any(|e| e.as_str() == *flag) {
             detected.push(flag.to_string());
         }
     }

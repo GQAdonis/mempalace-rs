@@ -38,6 +38,8 @@ fn test_no_signals_returns_empty() {
 
 #[test]
 fn test_caps_at_three() {
-    let flags = detect_flags("decided chose founded created started born launched first time core fundamental");
+    let flags = detect_flags(
+        "decided chose founded created started born launched first time core fundamental",
+    );
     assert!(flags.len() <= 3);
 }

@@ -13,8 +13,7 @@ fn test_extract_key_sentence_prefers_decision_words() {
     let text = "The sky is blue. We decided to migrate auth to Clerk because pricing was better.";
     let sentence = extract_key_sentence(text);
     assert!(
-        sentence.to_lowercase().contains("decided")
-            || sentence.to_lowercase().contains("because")
+        sentence.to_lowercase().contains("decided") || sentence.to_lowercase().contains("because")
     );
 }
 

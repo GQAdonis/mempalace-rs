@@ -57,7 +57,8 @@ impl Dialect {
         if let Some(m) = meta
             && (m.wing.is_some() || m.source_file.is_some())
         {
-            let stem = m.source_file
+            let stem = m
+                .source_file
                 .map(|s| {
                     std::path::Path::new(s)
                         .file_stem()
@@ -106,11 +107,15 @@ impl Dialect {
             for (i, w) in words.iter().enumerate() {
                 let clean: String = w.chars().filter(|c| c.is_alphabetic()).collect();
                 if clean.len() >= 2
-                    && clean.chars().next().map(|c| c.is_uppercase()).unwrap_or(false)
+                    && clean
+                        .chars()
+                        .next()
+                        .map(|c| c.is_uppercase())
+                        .unwrap_or(false)
                     && clean[1..].chars().all(|c| c.is_lowercase())
                     && i > 0
                 {
-                    let code = clean[..3.min(clean.len())].to_uppercase();
+                    let code: String = clean.chars().take(3).collect::<String>().to_uppercase();
                     if !found.contains(&code) {
                         found.push(code);
                     }
@@ -121,6 +126,7 @@ impl Dialect {
             }
         }
 
+        found.sort();
         found.into_iter().take(3).collect()
     }
 

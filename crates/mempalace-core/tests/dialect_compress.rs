@@ -1,4 +1,4 @@
-use mempalace_core::dialect::{Dialect, CompressMetadata, DialectConfig};
+use mempalace_core::dialect::{CompressMetadata, Dialect, DialectConfig};
 
 #[test]
 fn test_compress_produces_pipe_separated_line() {

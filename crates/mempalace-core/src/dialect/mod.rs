@@ -3,4 +3,4 @@ pub mod emotion;
 pub mod flags;
 pub mod topics;
 
-pub use compress::{Dialect, CompressMetadata, DialectConfig};
+pub use compress::{CompressMetadata, Dialect, DialectConfig};

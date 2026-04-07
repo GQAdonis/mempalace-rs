@@ -27,7 +27,8 @@ fn test_no_signals_returns_empty() {
 #[test]
 fn test_detect_caps_at_three() {
     // Text with many emotion signals — should return at most 3
-    let codes = detect_emotions("decided excited worried happy grateful curious wonder anxious relieved");
+    let codes =
+        detect_emotions("decided excited worried happy grateful curious wonder anxious relieved");
     assert!(codes.len() <= 3);
 }
 
@@ -39,7 +40,12 @@ fn test_encode_emotions_joins_with_plus() {
 
 #[test]
 fn test_encode_emotions_caps_at_three() {
-    let result = encode_emotions(&["vul".to_string(), "joy".to_string(), "fear".to_string(), "trust".to_string()]);
+    let result = encode_emotions(&[
+        "vul".to_string(),
+        "joy".to_string(),
+        "fear".to_string(),
+        "trust".to_string(),
+    ]);
     assert_eq!(result.split('+').count(), 3);
 }
 

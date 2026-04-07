@@ -34,7 +34,7 @@ pub fn detect_emotions(text: &str) -> Vec<String> {
     let mut detected: Vec<String> = Vec::new();
 
     for (keyword, code) in EMOTION_SIGNALS {
-        if text_lower.contains(keyword) && !detected.contains(&code.to_string()) {
+        if text_lower.contains(keyword) && !detected.iter().any(|e| e.as_str() == *code) {
             detected.push(code.to_string());
         }
     }

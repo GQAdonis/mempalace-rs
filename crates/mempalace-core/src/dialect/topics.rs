@@ -5,17 +5,17 @@ use regex::Regex;
 
 static STOP_WORDS: &[&str] = &[
     "the", "a", "an", "is", "are", "was", "were", "be", "been", "being", "have", "has", "had",
-    "do", "does", "did", "will", "would", "could", "should", "may", "might", "shall", "can",
-    "to", "of", "in", "for", "on", "with", "at", "by", "from", "as", "into", "about", "between",
+    "do", "does", "did", "will", "would", "could", "should", "may", "might", "shall", "can", "to",
+    "of", "in", "for", "on", "with", "at", "by", "from", "as", "into", "about", "between",
     "through", "during", "before", "after", "above", "below", "up", "down", "out", "off", "over",
     "under", "again", "further", "then", "once", "here", "there", "when", "where", "why", "how",
     "all", "each", "every", "both", "few", "more", "most", "other", "some", "such", "no", "nor",
-    "not", "only", "own", "same", "so", "than", "too", "very", "just", "don", "now", "and",
-    "but", "or", "if", "while", "that", "this", "these", "those", "it", "its", "i", "we", "you",
-    "he", "she", "they", "me", "him", "her", "us", "them", "my", "your", "his", "our", "their",
-    "what", "which", "who", "whom", "also", "much", "many", "like", "because", "since", "get",
-    "got", "use", "used", "using", "make", "made", "thing", "things", "way", "well", "really",
-    "want", "need",
+    "not", "only", "own", "same", "so", "than", "too", "very", "just", "don", "now", "and", "but",
+    "or", "if", "while", "that", "this", "these", "those", "it", "its", "i", "we", "you", "he",
+    "she", "they", "me", "him", "her", "us", "them", "my", "your", "his", "our", "their", "what",
+    "which", "who", "whom", "also", "much", "many", "like", "because", "since", "get", "got",
+    "use", "used", "using", "make", "made", "thing", "things", "way", "well", "really", "want",
+    "need",
 ];
 
 static DECISION_WORDS: &[&str] = &[
@@ -39,17 +39,13 @@ static DECISION_WORDS: &[&str] = &[
     "insight",
 ];
 
-static WORD_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"[a-zA-Z][a-zA-Z_-]{2,}").expect("valid regex")
-});
+static WORD_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"[a-zA-Z][a-zA-Z_-]{2,}").expect("valid regex"));
 
-static SPLIT_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"[.!?\n]+").expect("valid regex")
-});
+static SPLIT_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[.!?\n]+").expect("valid regex"));
 
-static STOP_WORDS_SET: LazyLock<std::collections::HashSet<&'static str>> = LazyLock::new(|| {
-    STOP_WORDS.iter().copied().collect()
-});
+static STOP_WORDS_SET: LazyLock<std::collections::HashSet<&'static str>> =
+    LazyLock::new(|| STOP_WORDS.iter().copied().collect());
 
 /// Extract up to `max_topics` significant topic words from `text`.
 ///
@@ -144,7 +140,13 @@ pub fn extract_key_sentence(text: &str) -> String {
         None => String::new(),
         Some((sentence, _)) => {
             if sentence.len() > 55 {
-                format!("{}...", &sentence[..52])
+                let truncated: String = sentence
+                    .char_indices()
+                    .nth(52)
+                    .map(|(i, _)| &sentence[..i])
+                    .unwrap_or(sentence)
+                    .to_string();
+                truncated + "..."
             } else {
                 sentence.to_string()
             }
