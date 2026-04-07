@@ -3,11 +3,11 @@
 //! Splits transcripts into (user turn + AI response) chunks.
 //! Falls back to paragraph chunking if no `>` markers are found.
 
-const MIN_CHUNK_SIZE: usize = 10;
+pub const MIN_CHUNK_SIZE: usize = 10;
 
 /// Chunk a transcript into exchange pairs (one user turn + AI response each).
 ///
-/// If the text has ≥3 `>` marker lines, splits by exchange pairs.
+/// If the text has ≥2 `>` marker lines, splits by exchange pairs.
 /// Otherwise falls back to paragraph-based chunking.
 pub fn chunk_exchanges(text: &str) -> Vec<String> {
     if text.trim().is_empty() {
@@ -41,18 +41,13 @@ fn chunk_by_exchange(lines: &[&str]) -> Vec<String> {
                 }
                 i += 1;
             }
-            let ai_response = ai_lines
-                .iter()
-                .take(8)
-                .cloned()
-                .collect::<Vec<_>>()
-                .join(" ");
+            let ai_response = ai_lines.join("\n"); // preserve newlines, no line cap
             let content = if ai_response.is_empty() {
                 user_turn
             } else {
                 format!("{user_turn}\n{ai_response}")
             };
-            if content.trim().len() > MIN_CHUNK_SIZE {
+            if content.trim().len() >= MIN_CHUNK_SIZE {
                 chunks.push(content);
             }
         } else {
@@ -77,7 +72,7 @@ fn chunk_by_paragraph(text: &str) -> Vec<String> {
             .filter_map(|group| {
                 let joined = group.join("\n");
                 let trimmed = joined.trim().to_string();
-                if trimmed.len() > MIN_CHUNK_SIZE {
+                if trimmed.len() >= MIN_CHUNK_SIZE {
                     Some(trimmed)
                 } else {
                     None
@@ -88,7 +83,7 @@ fn chunk_by_paragraph(text: &str) -> Vec<String> {
 
     paragraphs
         .iter()
-        .filter(|p| p.len() > MIN_CHUNK_SIZE)
+        .filter(|p| p.len() >= MIN_CHUNK_SIZE)
         .map(|p| p.to_string())
         .collect()
 }
