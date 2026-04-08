@@ -49,6 +49,8 @@ impl DrawerRecord {
 
 impl From<Drawer> for DrawerRecord {
     fn from(d: Drawer) -> Self {
+        // SHA-256 of the raw content — used by check_duplicate() to detect verbatim re-ingest.
+        // Computed here because Drawer (from mempalace-core) does not carry a content_hash field.
         let content_hash = Some(hex::encode(Sha256::digest(d.content.as_bytes())));
         Self {
             id: None,
@@ -248,7 +250,7 @@ impl StorageBackend for SurrealBackend {
         let mut response = self
             .db
             .query("SELECT count() AS count FROM drawers WHERE content_hash = $hash GROUP ALL")
-            .bind(("hash", content_hash.to_owned()))
+            .bind(("hash", String::from(content_hash)))
             .await?;
 
         #[derive(Debug, Deserialize)]
