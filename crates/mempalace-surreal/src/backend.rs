@@ -9,6 +9,7 @@ use mempalace_core::storage::{
 };
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use std::collections::HashMap;
 use surrealdb::{Surreal, engine::local::Mem, sql::Thing};
 
 use crate::schema::SCHEMA_SQL;
@@ -115,20 +116,31 @@ impl StorageBackend for SurrealBackend {
         filter: DrawerFilter,
         limit: usize,
     ) -> anyhow::Result<Vec<Drawer>> {
-        // Build query dynamically based on filter
-        let mut conditions = vec!["1 = 1".to_string()];
-        if let Some(wing) = &filter.wing {
-            conditions.push(format!("wing = '{wing}'"));
+        // Build query dynamically based on filter using bound parameters
+        let mut conditions: Vec<String> = Vec::new();
+        let mut params: HashMap<&str, String> = HashMap::new();
+
+        if let Some(w) = &filter.wing {
+            conditions.push("wing = $wing".to_string());
+            params.insert("wing", w.clone());
         }
-        if let Some(room) = &filter.room {
-            conditions.push(format!("room = '{room}'"));
+        if let Some(r) = &filter.room {
+            conditions.push("room = $room".to_string());
+            params.insert("room", r.clone());
         }
-        if let Some(hall) = &filter.hall {
-            conditions.push(format!("hall = '{hall}'"));
+        if let Some(h) = &filter.hall {
+            conditions.push("hall = $hall".to_string());
+            params.insert("hall", h.clone());
         }
-        let where_clause = conditions.join(" AND ");
+
+        let where_clause = if conditions.is_empty() {
+            String::new()
+        } else {
+            format!(" WHERE {}", conditions.join(" AND "))
+        };
+
         let sql = format!(
-            "SELECT *, meta::id(id) AS drawer_id FROM drawers WHERE {where_clause} LIMIT {limit}"
+            "SELECT *, meta::id(id) AS drawer_id FROM drawers{where_clause} ORDER BY importance DESC LIMIT $limit"
         );
 
         #[derive(Debug, Deserialize)]
@@ -144,7 +156,11 @@ impl StorageBackend for SurrealBackend {
             embedding: Option<Vec<f32>>,
         }
 
-        let mut response = self.db.query(sql).await?;
+        let mut query = self.db.query(sql).bind(("limit", limit));
+        for (k, v) in params {
+            query = query.bind((k, v));
+        }
+        let mut response = query.await?;
         let rows: Vec<Row> = response.take(0)?;
         Ok(rows
             .into_iter()
@@ -169,23 +185,19 @@ impl StorageBackend for SurrealBackend {
         n: usize,
     ) -> anyhow::Result<Vec<DrawerHit>> {
         // Vector search using cosine similarity fallback
-        let mut conditions = vec![];
-        if let Some(wing) = &filter.wing {
-            conditions.push(format!("wing = '{wing}'"));
-        }
-        let where_clause = if conditions.is_empty() {
-            String::new()
-        } else {
-            format!("WHERE {}", conditions.join(" AND "))
-        };
+        let query_vec: Vec<f32> = query_embedding.to_vec();
 
-        let embedding_json = serde_json::to_string(query_embedding)?;
-        let sql = format!(
+        let sql = if filter.wing.is_some() {
             "SELECT *, meta::id(id) AS drawer_id, \
-             vector::similarity::cosine(embedding, {embedding_json}) AS score \
-             FROM drawers {where_clause} \
-             ORDER BY score DESC LIMIT {n}"
-        );
+             vector::similarity::cosine(embedding, $qvec) AS score \
+             FROM drawers WHERE $qvec IS NOT NONE AND wing = $wing \
+             ORDER BY score DESC LIMIT $limit"
+        } else {
+            "SELECT *, meta::id(id) AS drawer_id, \
+             vector::similarity::cosine(embedding, $qvec) AS score \
+             FROM drawers WHERE $qvec IS NOT NONE \
+             ORDER BY score DESC LIMIT $limit"
+        };
 
         #[derive(Debug, Deserialize)]
         struct SearchRow {
@@ -201,7 +213,11 @@ impl StorageBackend for SurrealBackend {
             score: Option<f32>,
         }
 
-        let mut response = self.db.query(sql).await?;
+        let mut query = self.db.query(sql).bind(("qvec", query_vec)).bind(("limit", n));
+        if let Some(w) = filter.wing {
+            query = query.bind(("wing", w));
+        }
+        let mut response = query.await?;
         let rows: Vec<SearchRow> = response.take(0)?;
         Ok(rows
             .into_iter()
@@ -229,11 +245,10 @@ impl StorageBackend for SurrealBackend {
     }
 
     async fn check_duplicate(&self, content_hash: &str) -> anyhow::Result<bool> {
-        let hash = content_hash.to_owned();
         let mut response = self
             .db
             .query("SELECT count() AS count FROM drawers WHERE content_hash = $hash GROUP ALL")
-            .bind(("hash", hash))
+            .bind(("hash", content_hash.to_owned()))
             .await?;
 
         #[derive(Debug, Deserialize)]
