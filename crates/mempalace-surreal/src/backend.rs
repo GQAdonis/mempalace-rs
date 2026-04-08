@@ -2,11 +2,13 @@
 
 use anyhow::Context;
 use async_trait::async_trait;
+use hex;
 use mempalace_core::storage::{
     StorageBackend,
     types::{Drawer, DrawerFilter, DrawerHit, RoomStats, WingStats},
 };
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use surrealdb::{Surreal, engine::local::Mem, sql::Thing};
 
 use crate::schema::SCHEMA_SQL;
@@ -25,6 +27,7 @@ struct DrawerRecord {
     date: Option<String>,
     importance: f32,
     embedding: Option<Vec<f32>>,
+    content_hash: Option<String>,
 }
 
 impl DrawerRecord {
@@ -45,6 +48,7 @@ impl DrawerRecord {
 
 impl From<Drawer> for DrawerRecord {
     fn from(d: Drawer) -> Self {
+        let content_hash = Some(hex::encode(Sha256::digest(d.content.as_bytes())));
         Self {
             id: None,
             content: d.content,
@@ -55,6 +59,7 @@ impl From<Drawer> for DrawerRecord {
             date: d.date,
             importance: d.importance,
             embedding: d.embedding,
+            content_hash,
         }
     }
 }
@@ -227,11 +232,17 @@ impl StorageBackend for SurrealBackend {
         let hash = content_hash.to_owned();
         let mut response = self
             .db
-            .query("SELECT count() FROM drawers WHERE content_hash = $hash GROUP ALL")
+            .query("SELECT count() AS count FROM drawers WHERE content_hash = $hash GROUP ALL")
             .bind(("hash", hash))
             .await?;
-        let count: Option<serde_json::Value> = response.take(0)?;
-        Ok(count.is_some())
+
+        #[derive(Debug, Deserialize)]
+        struct CountRow {
+            count: usize,
+        }
+
+        let row: Option<CountRow> = response.take(0)?;
+        Ok(row.map(|r| r.count).unwrap_or(0) > 0)
     }
 
     async fn list_wings(&self) -> anyhow::Result<Vec<WingStats>> {
