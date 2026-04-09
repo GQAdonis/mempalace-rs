@@ -6,4 +6,5 @@ pub mod knowledge_graph;
 pub mod layers;
 pub mod normalize;
 pub mod palace_graph;
+pub mod reranker;
 pub mod storage;
