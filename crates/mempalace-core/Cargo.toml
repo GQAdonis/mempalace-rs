@@ -19,5 +19,6 @@ rusqlite      = { version = "0.31", features = ["bundled"] }
 fastembed     = "4"
 
 [dev-dependencies]
-tokio      = { workspace = true }
-async-trait = { workspace = true }
+tokio         = { workspace = true }
+async-trait   = { workspace = true }
+mempalace-surreal = { path = "../mempalace-surreal" }
