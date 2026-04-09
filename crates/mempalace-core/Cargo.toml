@@ -15,6 +15,7 @@ regex         = { workspace = true }
 async-trait   = { workspace = true }
 tokio         = { workspace = true }
 dirs          = "5"
+rusqlite      = { version = "0.31", features = ["bundled"] }
 fastembed     = "4"
 
 [dev-dependencies]
