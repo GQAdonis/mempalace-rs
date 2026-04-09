@@ -57,7 +57,7 @@ fn chunk_by_exchange(lines: &[&str]) -> Vec<String> {
     chunks
 }
 
-fn chunk_by_paragraph(text: &str) -> Vec<String> {
+pub fn chunk_by_paragraph(text: &str) -> Vec<String> {
     let paragraphs: Vec<&str> = text
         .split("\n\n")
         .map(str::trim)
