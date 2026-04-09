@@ -48,7 +48,8 @@ impl PgBackend {
     /// Builds the vector similarity search SQL.
     /// Uses pgvector's `<=>` cosine distance operator.
     /// Public so unit tests can verify SQL construction without a live database.
-    pub fn build_search_sql(wing: Option<&str>, room: Option<&str>, n: usize) -> String {
+    /// $1 is always the query embedding vector; wing/room/hall get sequential $N slots.
+    pub fn build_search_sql(wing: Option<&str>, room: Option<&str>, hall: Option<&str>, n: usize) -> String {
         let mut conditions: Vec<String> = Vec::new();
         let mut param_idx = 2usize; // $1 is reserved for the query embedding vector
         if wing.is_some() {
@@ -57,6 +58,10 @@ impl PgBackend {
         }
         if room.is_some() {
             conditions.push(format!("room = ${param_idx}"));
+            param_idx += 1;
+        }
+        if hall.is_some() {
+            conditions.push(format!("hall = ${param_idx}"));
         }
 
         let where_clause = if conditions.is_empty() {
@@ -173,7 +178,12 @@ impl StorageBackend for PgBackend {
         filter: DrawerFilter,
         n: usize,
     ) -> anyhow::Result<Vec<DrawerHit>> {
-        let sql = Self::build_search_sql(filter.wing.as_deref(), filter.room.as_deref(), n);
+        let sql = Self::build_search_sql(
+            filter.wing.as_deref(),
+            filter.room.as_deref(),
+            filter.hall.as_deref(),
+            n,
+        );
         let qvec = Vector::from(query_embedding.to_vec());
 
         let mut query = sqlx::query_as::<_, SearchRow>(&sql).bind(qvec);
@@ -182,6 +192,9 @@ impl StorageBackend for PgBackend {
         }
         if let Some(r) = &filter.room {
             query = query.bind(r);
+        }
+        if let Some(h) = &filter.hall {
+            query = query.bind(h);
         }
 
         let rows = query.fetch_all(&self.pool).await?;
