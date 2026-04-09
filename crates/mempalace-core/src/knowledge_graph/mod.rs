@@ -75,6 +75,7 @@ impl KnowledgeGraph {
 
     /// Insert a triple. Idempotent: if a triple with the same (subject, predicate, object)
     /// and `valid_to IS NULL` already exists, returns without inserting a duplicate.
+    #[allow(clippy::too_many_arguments)]
     pub async fn add_triple(
         &self,
         subject: &str,
@@ -206,7 +207,7 @@ impl KnowledgeGraph {
 
 fn row_to_fact(r: &rusqlite::Row<'_>, as_of: &str) -> Fact {
     let valid_to: Option<String> = r.get(5).unwrap_or(None);
-    let current = valid_to.as_deref().map_or(true, |vt| vt > as_of);
+    let current = valid_to.as_deref().is_none_or(|vt| vt > as_of);
     Fact {
         id:            r.get(0).unwrap_or(0),
         subject:       r.get(1).unwrap_or_default(),
