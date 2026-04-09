@@ -41,8 +41,8 @@ pub struct GraphStats {
 pub struct PalaceGraph {
     /// All room-nodes: (wing, room) → RoomNode
     nodes: HashMap<(String, String), RoomNode>,
-    /// room → set of wings that contain it
-    room_wings: HashMap<String, Vec<String>>,
+    /// room → deduplicated set of wings that contain it
+    room_wings: HashMap<String, HashSet<String>>,
     /// Total drawer count across all nodes
     total_drawers: usize,
 }
@@ -53,7 +53,7 @@ impl PalaceGraph {
         let rooms: Vec<RoomStats> = backend.list_rooms(None).await?;
 
         let mut nodes: HashMap<(String, String), RoomNode> = HashMap::new();
-        let mut room_wings: HashMap<String, Vec<String>> = HashMap::new();
+        let mut room_wings: HashMap<String, HashSet<String>> = HashMap::new();
         let mut total_drawers = 0usize;
 
         for r in rooms {
@@ -61,7 +61,7 @@ impl PalaceGraph {
             room_wings
                 .entry(r.name.clone())
                 .or_default()
-                .push(r.wing.clone());
+                .insert(r.wing.clone());
             nodes.insert(
                 (r.wing.clone(), r.name.clone()),
                 RoomNode {
@@ -76,25 +76,28 @@ impl PalaceGraph {
         Ok(Self { nodes, room_wings, total_drawers })
     }
 
-    /// Return all tunnels — rooms that appear in ≥2 wings.
+    /// Return all tunnels — rooms that appear in ≥2 wings, sorted by room name.
     /// If `wing_a` and `wing_b` are provided, restrict to rooms that appear in both.
     pub fn find_tunnels(&self, wing_a: Option<&str>, wing_b: Option<&str>) -> Vec<Tunnel> {
-        self.room_wings
+        let mut tunnels: Vec<Tunnel> = self.room_wings
             .iter()
             .filter(|(_, wings)| wings.len() >= 2)
             .filter(|(_, wings)| {
                 match (wing_a, wing_b) {
-                    (Some(a), Some(b)) => wings.contains(&a.to_string()) && wings.contains(&b.to_string()),
-                    (Some(a), None)    => wings.contains(&a.to_string()),
-                    (None, Some(b))    => wings.contains(&b.to_string()),
+                    (Some(a), Some(b)) => wings.contains(a) && wings.contains(b),
+                    (Some(a), None)    => wings.contains(a),
+                    (None, Some(b))    => wings.contains(b),
                     (None, None)       => true,
                 }
             })
-            .map(|(room, wings)| Tunnel {
-                room: room.clone(),
-                wings: wings.clone(),
+            .map(|(room, wings)| {
+                let mut sorted_wings: Vec<String> = wings.iter().cloned().collect();
+                sorted_wings.sort();
+                Tunnel { room: room.clone(), wings: sorted_wings }
             })
-            .collect()
+            .collect();
+        tunnels.sort_by(|a, b| a.room.cmp(&b.room));
+        tunnels
     }
 
     /// BFS traversal starting from `start_room`, up to `max_hops`.

@@ -42,8 +42,8 @@ async fn test_traverse_bfs_finds_connected_rooms() {
     let graph = PalaceGraph::build(&*backend).await.unwrap();
     let results = graph.traverse("auth-migration", 2);
     assert!(!results.is_empty());
-    assert_eq!(results[0].room, "auth-migration");
-    assert_eq!(results[0].hop, 0);
+    // The start room must appear at hop=0 (may not be results[0] if multiple wings contain it)
+    assert!(results.iter().any(|n| n.room == "auth-migration" && n.hop == 0));
 }
 
 #[tokio::test]
