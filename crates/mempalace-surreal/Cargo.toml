@@ -4,12 +4,13 @@ version.workspace = true
 edition.workspace = true
 
 [features]
-embedded = ["surrealdb/kv-rocksdb"]
-ws       = ["surrealdb/protocol-ws"]
+embedded    = ["surrealdb/kv-rocksdb"]
+ws          = ["surrealdb/protocol-ws"]
+integration = []
 
 [dependencies]
 mempalace-core = { path = "../mempalace-core" }
-surrealdb      = { version = "2", default-features = false, features = ["kv-mem"] }
+surrealdb      = { version = "3", default-features = false, features = ["kv-mem", "protocol-ws"] }
 tokio          = { workspace = true }
 serde          = { workspace = true }
 serde_json     = { workspace = true }

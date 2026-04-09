@@ -3,7 +3,6 @@
 /// Schema SQL to run at connection time.
 pub const SCHEMA_SQL: &str = r#"
 DEFINE TABLE IF NOT EXISTS drawers SCHEMAFULL;
-DEFINE FIELD IF NOT EXISTS id           ON TABLE drawers TYPE record;
 DEFINE FIELD IF NOT EXISTS content      ON TABLE drawers TYPE string;
 DEFINE FIELD IF NOT EXISTS wing         ON TABLE drawers TYPE string;
 DEFINE FIELD IF NOT EXISTS room         ON TABLE drawers TYPE string;

@@ -10,16 +10,62 @@ use mempalace_core::storage::{
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
-use surrealdb::{Surreal, engine::local::Mem, sql::Thing};
+use surrealdb::{Surreal, engine::any};
+use surrealdb::types::{RecordId, SurrealValue};
 
-use crate::schema::SCHEMA_SQL;
+use crate::schema::{SCHEMA_SQL, VECTOR_INDEX_SQL};
+
+// ── Module-level result structs (must be at module level for #[derive(SurrealValue)]) ─
+
+#[derive(Debug, Deserialize, SurrealValue)]
+#[surreal(crate = "surrealdb::types")]
+struct ListRow {
+    drawer_id: String,
+    content: String,
+    wing: String,
+    room: String,
+    hall: String,
+    source_file: Option<String>,
+    date: Option<String>,
+    importance: f32,
+    embedding: Option<Vec<f32>>,
+}
+
+#[derive(Debug, Deserialize, SurrealValue)]
+#[surreal(crate = "surrealdb::types")]
+struct SearchRow {
+    drawer_id: String,
+    content: String,
+    wing: String,
+    room: String,
+    hall: String,
+    source_file: Option<String>,
+    date: Option<String>,
+    importance: f32,
+    embedding: Option<Vec<f32>>,
+    score: Option<f32>,
+}
+
+#[derive(Debug, Deserialize, SurrealValue)]
+#[surreal(crate = "surrealdb::types")]
+struct WingRow {
+    wing: String,
+    count: usize,
+}
+
+#[derive(Debug, Deserialize, SurrealValue)]
+#[surreal(crate = "surrealdb::types")]
+struct CountRow {
+    count: usize,
+}
 
 // ── Internal record type for SurrealDB ────────────────────────────────────────
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, SurrealValue)]
+#[surreal(crate = "surrealdb::types")]
 struct DrawerRecord {
     #[serde(skip_serializing_if = "Option::is_none")]
-    id: Option<Thing>,
+    id: Option<RecordId>,
     content: String,
     wing: String,
     room: String,
@@ -70,15 +116,24 @@ impl From<Drawer> for DrawerRecord {
 // ── Backend ────────────────────────────────────────────────────────────────────
 
 pub struct SurrealBackend {
-    db: Surreal<surrealdb::engine::local::Db>,
+    db: Surreal<any::Any>,
 }
 
 impl SurrealBackend {
     /// Connect to an in-memory SurrealDB instance (for unit tests).
     pub async fn connect_memory(ns: &str, db_name: &str) -> anyhow::Result<Self> {
-        let db = Surreal::new::<Mem>(()).await?;
+        let db = any::connect("mem://").await?;
         db.use_ns(ns).use_db(db_name).await?;
-        db.query(SCHEMA_SQL).await?;
+        db.query(SCHEMA_SQL).await?.check()?;
+        Ok(Self { db })
+    }
+
+    /// Connect to a SurrealDB WebSocket server (for production / integration tests).
+    pub async fn connect_ws(url: &str, ns: &str, db_name: &str) -> anyhow::Result<Self> {
+        let db = any::connect(url).await?;
+        db.use_ns(ns).use_db(db_name).await?;
+        db.query(SCHEMA_SQL).await?.check()?;
+        db.query(VECTOR_INDEX_SQL).await?.check()?;
         Ok(Self { db })
     }
 }
@@ -145,25 +200,12 @@ impl StorageBackend for SurrealBackend {
             "SELECT *, meta::id(id) AS drawer_id FROM drawers{where_clause} ORDER BY importance DESC LIMIT $limit"
         );
 
-        #[derive(Debug, Deserialize)]
-        struct Row {
-            drawer_id: String,
-            content: String,
-            wing: String,
-            room: String,
-            hall: String,
-            source_file: Option<String>,
-            date: Option<String>,
-            importance: f32,
-            embedding: Option<Vec<f32>>,
-        }
-
         let mut query = self.db.query(sql).bind(("limit", limit));
         for (k, v) in params {
             query = query.bind((k, v));
         }
         let mut response = query.await?;
-        let rows: Vec<Row> = response.take(0)?;
+        let rows: Vec<ListRow> = response.take(0)?;
         Ok(rows
             .into_iter()
             .map(|r| Drawer {
@@ -200,20 +242,6 @@ impl StorageBackend for SurrealBackend {
              FROM drawers WHERE $qvec IS NOT NONE \
              ORDER BY score DESC LIMIT $limit"
         };
-
-        #[derive(Debug, Deserialize)]
-        struct SearchRow {
-            drawer_id: String,
-            content: String,
-            wing: String,
-            room: String,
-            hall: String,
-            source_file: Option<String>,
-            date: Option<String>,
-            importance: f32,
-            embedding: Option<Vec<f32>>,
-            score: Option<f32>,
-        }
 
         let mut query = self.db.query(sql).bind(("qvec", query_vec)).bind(("limit", n));
         if let Some(w) = filter.wing {
@@ -253,11 +281,6 @@ impl StorageBackend for SurrealBackend {
             .bind(("hash", String::from(content_hash)))
             .await?;
 
-        #[derive(Debug, Deserialize)]
-        struct CountRow {
-            count: usize,
-        }
-
         let row: Option<CountRow> = response.take(0)?;
         Ok(row.map(|r| r.count).unwrap_or(0) > 0)
     }
@@ -267,12 +290,6 @@ impl StorageBackend for SurrealBackend {
             .db
             .query("SELECT wing, count() AS count FROM drawers GROUP BY wing ORDER BY wing")
             .await?;
-
-        #[derive(Debug, Deserialize)]
-        struct WingRow {
-            wing: String,
-            count: usize,
-        }
 
         let rows: Vec<WingRow> = response.take(0)?;
         Ok(rows
@@ -318,11 +335,6 @@ impl StorageBackend for SurrealBackend {
             .db
             .query("SELECT count() FROM drawers GROUP ALL")
             .await?;
-
-        #[derive(Debug, Deserialize)]
-        struct CountRow {
-            count: usize,
-        }
 
         let row: Option<CountRow> = response.take(0)?;
         Ok(row.map(|r| r.count).unwrap_or(0))
