@@ -18,6 +18,9 @@ pub async fn build_search_results(
         room: room.map(str::to_owned),
         hall: None,
     };
+    // Graceful degradation: SurrealDB raises an error (not empty results) when stored
+    // embeddings are NULL (e.g., during initial ingest before embeddings are computed).
+    // Return an empty results block rather than propagating the error.
     let hits = match backend.search_drawers(&embedding, filter, n).await {
         Ok(h) => h,
         Err(_) => return Ok("## L3 — SEARCH RESULTS\n*(no results)*\n".to_string()),

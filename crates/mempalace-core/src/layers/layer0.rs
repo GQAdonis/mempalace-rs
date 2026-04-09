@@ -3,14 +3,19 @@ use std::path::PathBuf;
 
 /// L0 — Identity layer (~100 tokens).
 /// Reads `~/.mempalace/identity.txt`; returns a default string if the file is absent.
-pub fn load_identity(path: Option<&std::path::Path>) -> String {
+/// The returned bool indicates whether the identity file was present.
+pub async fn load_identity(path: Option<&std::path::Path>) -> (String, bool) {
     let identity_path = path.map(|p| p.to_path_buf()).unwrap_or_else(|| {
         dirs::home_dir()
             .unwrap_or_else(|| PathBuf::from("."))
             .join(".mempalace")
             .join("identity.txt")
     });
-    std::fs::read_to_string(&identity_path).unwrap_or_else(|_| {
-        "# Identity\nNo identity file found at ~/.mempalace/identity.txt.\n".to_string()
-    })
+    match tokio::fs::read_to_string(&identity_path).await {
+        Ok(content) => (content, true),
+        Err(_) => (
+            "# Identity\nNo identity file found at ~/.mempalace/identity.txt.\n".to_string(),
+            false,
+        ),
+    }
 }

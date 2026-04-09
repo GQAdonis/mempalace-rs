@@ -36,7 +36,7 @@ impl MemoryStack {
 
     /// Wake-up context: L0 (identity) + L1 (essential story).
     pub async fn wake_up(&self, wing: Option<&str>) -> anyhow::Result<String> {
-        let l0 = layer0::load_identity(self.identity_path.as_deref());
+        let (l0, _) = layer0::load_identity(self.identity_path.as_deref()).await;
         let l1 = layer1::build_essential_story(&*self.backend).await?;
         let _ = wing; // reserved for future wing-scoped wake-up
         Ok(format!("{l0}\n{l1}"))
@@ -68,11 +68,12 @@ impl MemoryStack {
         let total_drawers = self.backend.drawer_count().await?;
         let wings = self.backend.list_wings().await?;
         let rooms = self.backend.list_rooms(None).await?;
+        let (_, identity_loaded) = layer0::load_identity(self.identity_path.as_deref()).await;
         Ok(StackStatus {
             total_drawers,
             total_wings: wings.len(),
             total_rooms: rooms.len(),
-            identity_loaded: true,
+            identity_loaded,
         })
     }
 }

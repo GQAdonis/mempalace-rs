@@ -31,7 +31,9 @@ pub async fn build_essential_story(backend: &dyn StorageBackend) -> anyhow::Resu
         if chars >= MAX_CHARS {
             break;
         }
-        output.push_str(&format!("\n### {room}\n"));
+        let room_header = format!("\n### {room}\n");
+        chars += room_header.len();
+        output.push_str(&room_header);
         for content in contents {
             if chars >= MAX_CHARS {
                 break;
