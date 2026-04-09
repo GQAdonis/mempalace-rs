@@ -27,6 +27,7 @@ pub async fn mine_conversations(
     for entry in WalkDir::new(dir)
         .follow_links(false)
         .into_iter()
+        .filter_entry(|e| !super::is_skip_entry(e))
         .filter_map(|e| e.ok())
         .filter(|e| e.file_type().is_file())
     {
@@ -40,7 +41,7 @@ pub async fn mine_conversations(
             continue;
         }
 
-        let raw = match std::fs::read_to_string(path) {
+        let raw = match tokio::fs::read_to_string(path).await {
             Ok(c) => c,
             Err(_) => continue,
         };
@@ -57,7 +58,7 @@ pub async fn mine_conversations(
         let room = opts.room_detector.detect(&path_str);
 
         for chunk in chunks {
-            let hash = compute_hash(&chunk);
+            let hash = super::compute_hash(&chunk);
             if backend.check_duplicate(&hash).await? {
                 continue;
             }
@@ -78,9 +79,4 @@ pub async fn mine_conversations(
         }
     }
     Ok(())
-}
-
-fn compute_hash(content: &str) -> String {
-    use sha2::{Digest, Sha256};
-    hex::encode(Sha256::digest(content.as_bytes()))
 }

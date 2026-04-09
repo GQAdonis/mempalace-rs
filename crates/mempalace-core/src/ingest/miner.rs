@@ -9,20 +9,6 @@ use walkdir::WalkDir;
 
 use super::MineOptions;
 
-/// Directories to skip during file mining.
-const SKIP_DIRS: &[&str] = &[
-    ".git",
-    "node_modules",
-    "__pycache__",
-    ".venv",
-    "venv",
-    "dist",
-    "build",
-    ".next",
-    ".mempalace",
-    "target",
-];
-
 /// File extensions to accept.
 const ACCEPT_EXTS: &[&str] = &[
     "md", "txt", "rs", "py", "js", "ts", "tsx", "jsx", "go", "java", "c", "cpp", "h", "yaml",
@@ -46,7 +32,7 @@ pub async fn mine_directory(
     for entry in WalkDir::new(dir)
         .follow_links(false)
         .into_iter()
-        .filter_entry(|e| !is_skip_dir(e))
+        .filter_entry(|e| !super::is_skip_entry(e))
         .filter_map(|e| e.ok())
         .filter(|e| e.file_type().is_file())
     {
@@ -61,7 +47,7 @@ pub async fn mine_directory(
             continue;
         }
 
-        let content = match std::fs::read_to_string(path) {
+        let content = match tokio::fs::read_to_string(path).await {
             Ok(c) => c,
             Err(_) => continue, // skip binary or unreadable
         };
@@ -77,7 +63,7 @@ pub async fn mine_directory(
         let chunks = chunk_by_paragraph(&content);
         for chunk in chunks {
             // Check for duplicates before embedding
-            let hash = compute_hash(&chunk);
+            let hash = super::compute_hash(&chunk);
             if backend.check_duplicate(&hash).await? {
                 continue;
             }
@@ -98,20 +84,4 @@ pub async fn mine_directory(
         }
     }
     Ok(())
-}
-
-fn is_skip_dir(entry: &walkdir::DirEntry) -> bool {
-    if !entry.file_type().is_dir() {
-        return false;
-    }
-    entry
-        .file_name()
-        .to_str()
-        .map(|name| SKIP_DIRS.contains(&name))
-        .unwrap_or(false)
-}
-
-fn compute_hash(content: &str) -> String {
-    use sha2::{Digest, Sha256};
-    hex::encode(Sha256::digest(content.as_bytes()))
 }
