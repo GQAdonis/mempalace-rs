@@ -15,6 +15,9 @@ impl ReciprocRankFusion {
 
     /// Merge multiple ranked lists using RRF scoring.
     /// Returns a single merged list sorted by descending RRF score.
+    ///
+    /// Note: the `DrawerHit.similarity` field in the returned results is set to the
+    /// computed RRF score, NOT the original embedding similarity from the input lists.
     pub fn merge(&self, lists: Vec<Vec<DrawerHit>>) -> Vec<DrawerHit> {
         // Accumulate RRF scores keyed by drawer id
         let mut scores: HashMap<String, f32> = HashMap::new();
@@ -24,8 +27,9 @@ impl ReciprocRankFusion {
         for list in lists {
             for (rank, hit) in list.into_iter().enumerate() {
                 let score = 1.0 / (self.k as f32 + rank as f32 + 1.0);
-                *scores.entry(hit.drawer.id.clone()).or_insert(0.0) += score;
-                by_id.entry(hit.drawer.id.clone()).or_insert(hit);
+                let id = hit.drawer.id.clone();
+                *scores.entry(id.clone()).or_insert(0.0) += score;
+                by_id.entry(id).or_insert(hit);
             }
         }
 

@@ -1,8 +1,8 @@
 //! Reranker trait and implementations.
 //! A reranker takes a query + candidate DrawerHits and returns them reordered.
 
-pub mod passthrough;
-pub mod rrf;
+pub(crate) mod passthrough;
+pub(crate) mod rrf;
 
 pub use passthrough::PassthroughReranker;
 pub use rrf::ReciprocRankFusion;
