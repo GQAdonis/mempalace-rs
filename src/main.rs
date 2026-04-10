@@ -1,5 +1,13 @@
 pub mod mcp;
+mod cli;
 
-fn main() {
-    println!("mempalace-rs");
+use clap::Parser;
+
+#[tokio::main]
+async fn main() -> anyhow::Result<()> {
+    tracing_subscriber::fmt()
+        .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
+        .init();
+    let cli = cli::Cli::parse();
+    cli::run(cli).await
 }
