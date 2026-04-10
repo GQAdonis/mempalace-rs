@@ -66,12 +66,13 @@ chrono            = { workspace = true }
 
 [dev-dependencies]
 tower             = { version = "0.4", features = ["util"] }
-mempalace-surreal = { path = "crates/mempalace-surreal", features = ["embedded"] }
+mempalace-surreal = { path = "crates/mempalace-surreal", features = ["embedded", "ws"] }
 mempalace-core    = { path = "crates/mempalace-core" }
 async-trait       = { workspace = true }
 serde_json        = { workspace = true }
 assert_cmd        = "2"
-reqwest           = { version = "0.12", features = ["blocking"] }
+reqwest           = { version = "0.12", features = ["blocking", "json"] }
+tempfile          = "3"
 
 [features]
 default          = ["surreal-embedded"]

@@ -30,3 +30,29 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  # mempalace-surreal-test and mempalace-pg-test are commented out.
+  # Uncomment after running: cargo build --release
+  # See Dockerfile for build instructions.
+  #
+  # mempalace-surreal-test:
+  #   build: .
+  #   command: ["serve", "--backend", "surreal", "--port", "18080"]
+  #   environment:
+  #     SURREAL_URL: ws://surrealdb-test:8001/rpc
+  #   ports:
+  #     - "18080:18080"
+  #   depends_on:
+  #     surrealdb-test:
+  #       condition: service_healthy
+  #
+  # mempalace-pg-test:
+  #   build: .
+  #   command: ["serve", "--backend", "pg", "--port", "18081"]
+  #   environment:
+  #     DATABASE_URL: postgres://mempalace:mempalace@postgres-test:5432/mempalace_test
+  #   ports:
+  #     - "18081:18081"
+  #   depends_on:
+  #     postgres-test:
+  #       condition: service_healthy
