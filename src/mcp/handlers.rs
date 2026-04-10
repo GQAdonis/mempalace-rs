@@ -18,6 +18,10 @@ fn sha256_hex(s: &str) -> String {
     hex::encode(h.finalize())
 }
 
+fn required_str<'a>(args: &'a serde_json::Value, key: &str) -> anyhow::Result<&'a str> {
+    args[key].as_str().ok_or_else(|| anyhow::anyhow!("missing required argument: {key}"))
+}
+
 fn opt_str(v: &serde_json::Value, key: &str) -> Option<String> {
     v[key].as_str().map(str::to_owned)
 }
@@ -129,9 +133,9 @@ impl McpTool for MempalaceGetTaxonomy {
             let wing_entry = taxonomy
                 .entry(r.wing.clone())
                 .or_insert_with(|| serde_json::json!({}));
-            wing_entry.as_object_mut()
-                .unwrap()
-                .insert(r.name.clone(), serde_json::json!(r.count));
+            if let Some(wing_map) = wing_entry.as_object_mut() {
+                *wing_map.entry(r.name.clone()).or_insert(serde_json::Value::Null) = r.count.into();
+            }
         }
         Ok(serde_json::json!({"taxonomy": taxonomy}))
     }
@@ -245,9 +249,9 @@ impl McpTool for MempalaceAddDrawer {
         })
     }
     async fn call(&self, args: serde_json::Value, ctx: &AppState) -> anyhow::Result<serde_json::Value> {
-        let wing    = args["wing"].as_str().unwrap_or("").to_owned();
-        let room    = args["room"].as_str().unwrap_or("").to_owned();
-        let content = args["content"].as_str().unwrap_or("").to_owned();
+        let wing    = required_str(&args, "wing")?.to_owned();
+        let room    = required_str(&args, "room")?.to_owned();
+        let content = required_str(&args, "content")?.to_owned();
         let hall    = args["hall"].as_str().unwrap_or("hall_facts").to_owned();
         let source_file = opt_str(&args, "source_file");
 
@@ -292,7 +296,7 @@ impl McpTool for MempalaceDeleteDrawer {
         })
     }
     async fn call(&self, args: serde_json::Value, ctx: &AppState) -> anyhow::Result<serde_json::Value> {
-        let drawer_id = args["drawer_id"].as_str().unwrap_or("").to_owned();
+        let drawer_id = required_str(&args, "drawer_id")?.to_owned();
         ctx.backend.delete_drawer(&drawer_id).await?;
         Ok(serde_json::json!({"success": true, "drawer_id": drawer_id}))
     }
@@ -320,7 +324,7 @@ impl McpTool for MempalaceKgQuery {
         })
     }
     async fn call(&self, args: serde_json::Value, ctx: &AppState) -> anyhow::Result<serde_json::Value> {
-        let entity    = args["entity"].as_str().unwrap_or("");
+        let entity    = required_str(&args, "entity")?;
         let as_of     = opt_str(&args, "as_of");
         let direction = args["direction"].as_str().unwrap_or("both");
         let facts = ctx.kg.query_entity(entity, as_of.as_deref(), direction).await?;
@@ -361,9 +365,9 @@ impl McpTool for MempalaceKgAdd {
         })
     }
     async fn call(&self, args: serde_json::Value, ctx: &AppState) -> anyhow::Result<serde_json::Value> {
-        let subject       = args["subject"].as_str().unwrap_or("");
-        let predicate     = args["predicate"].as_str().unwrap_or("");
-        let object        = args["object"].as_str().unwrap_or("");
+        let subject       = required_str(&args, "subject")?;
+        let predicate     = required_str(&args, "predicate")?;
+        let object        = required_str(&args, "object")?;
         let valid_from    = opt_str(&args, "valid_from");
         let source_closet = opt_str(&args, "source_closet");
         ctx.kg.add_triple(
@@ -400,9 +404,9 @@ impl McpTool for MempalaceKgInvalidate {
         })
     }
     async fn call(&self, args: serde_json::Value, ctx: &AppState) -> anyhow::Result<serde_json::Value> {
-        let subject   = args["subject"].as_str().unwrap_or("");
-        let predicate = args["predicate"].as_str().unwrap_or("");
-        let object    = args["object"].as_str().unwrap_or("");
+        let subject   = required_str(&args, "subject")?;
+        let predicate = required_str(&args, "predicate")?;
+        let object    = required_str(&args, "object")?;
         let ended     = opt_str(&args, "ended");
         ctx.kg.invalidate(subject, predicate, object, ended.as_deref()).await?;
         Ok(serde_json::json!({
@@ -494,7 +498,7 @@ impl McpTool for MempalaceTraverse {
         })
     }
     async fn call(&self, args: serde_json::Value, ctx: &AppState) -> anyhow::Result<serde_json::Value> {
-        let start_room = args["start_room"].as_str().unwrap_or("");
+        let start_room = required_str(&args, "start_room")?;
         let max_hops   = opt_usize(&args, "max_hops", 2);
         let graph = PalaceGraph::build(&*ctx.backend).await?;
         let nodes = graph.traverse(start_room, max_hops);
@@ -585,8 +589,8 @@ impl McpTool for MempalaceDiaryWrite {
         })
     }
     async fn call(&self, args: serde_json::Value, ctx: &AppState) -> anyhow::Result<serde_json::Value> {
-        let agent_name = args["agent_name"].as_str().unwrap_or("agent");
-        let entry      = args["entry"].as_str().unwrap_or("").to_owned();
+        let agent_name = required_str(&args, "agent_name")?;
+        let entry      = required_str(&args, "entry")?.to_owned();
         let topic      = args["topic"].as_str().unwrap_or("general").to_owned();
 
         let wing = format!("wing_{}", agent_name.to_lowercase().replace(' ', "_"));
@@ -630,7 +634,7 @@ impl McpTool for MempalaceDiaryRead {
         })
     }
     async fn call(&self, args: serde_json::Value, ctx: &AppState) -> anyhow::Result<serde_json::Value> {
-        let agent_name = args["agent_name"].as_str().unwrap_or("agent");
+        let agent_name = required_str(&args, "agent_name")?;
         let last_n     = opt_usize(&args, "last_n", 10);
 
         let wing = format!("wing_{}", agent_name.to_lowercase().replace(' ', "_"));

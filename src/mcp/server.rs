@@ -8,6 +8,20 @@ pub struct AppState {
     pub backend: Arc<dyn StorageBackend>,
     pub embedder: Arc<dyn Embedder>,
     pub kg: Arc<KnowledgeGraph>,
+    pub tools: Arc<Vec<Box<dyn crate::mcp::tools::McpTool>>>,
+}
+
+pub fn new_state(
+    backend: Arc<dyn StorageBackend>,
+    embedder: Arc<dyn Embedder>,
+    kg: Arc<KnowledgeGraph>,
+) -> AppState {
+    AppState {
+        backend,
+        embedder,
+        kg,
+        tools: Arc::new(handlers::all_tools()),
+    }
 }
 
 pub fn build_app(state: AppState) -> Router {
@@ -40,8 +54,7 @@ async fn mcp_dispatch(
             }
         })),
         "tools/list" => {
-            let tools = handlers::all_tools();
-            let list: Vec<serde_json::Value> = tools.iter().map(|t| serde_json::json!({
+            let list: Vec<serde_json::Value> = state.tools.iter().map(|t| serde_json::json!({
                 "name": t.name(),
                 "description": t.description(),
                 "inputSchema": t.input_schema()
@@ -54,8 +67,7 @@ async fn mcp_dispatch(
         "tools/call" => {
             let tool_name = params["name"].as_str().unwrap_or("");
             let args = params["arguments"].clone();
-            let tools = handlers::all_tools();
-            if let Some(tool) = tools.iter().find(|t| t.name() == tool_name) {
+            if let Some(tool) = state.tools.iter().find(|t| t.name() == tool_name) {
                 match tool.call(args, &state).await {
                     Ok(result) => Json(serde_json::json!({
                         "jsonrpc": "2.0", "id": id,
