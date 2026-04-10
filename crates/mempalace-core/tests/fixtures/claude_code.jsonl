@@ -1,0 +1,2 @@
+{"type":"user","content":[{"type":"text","text":"What is Rust?"}]}
+{"type":"assistant","content":[{"type":"text","text":"Rust is a systems language."}]}

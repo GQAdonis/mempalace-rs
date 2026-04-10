@@ -1,0 +1,24 @@
+[package]
+name    = "mempalace-pg"
+version.workspace = true
+edition.workspace = true
+
+[features]
+integration = []
+
+[dependencies]
+mempalace-core  = { path = "../mempalace-core" }
+sqlx            = { version = "0.8", features = ["postgres", "runtime-tokio", "macros", "uuid", "chrono"] }
+pgvector        = { version = "0.4", features = ["sqlx"] }
+tokio           = { workspace = true }
+serde           = { workspace = true }
+thiserror       = { workspace = true }
+anyhow          = { workspace = true }
+async-trait     = { workspace = true }
+uuid            = { workspace = true }
+sha2            = "0.10"
+hex             = "0.4"
+
+[dev-dependencies]
+tokio = { workspace = true }
+uuid  = { workspace = true }

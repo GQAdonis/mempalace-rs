@@ -1,6 +1,84 @@
-[package]
-name = "mempalace-rs"
+[workspace]
+# "." includes the root as both workspace manifest AND binary crate.
+# This is intentional — the binary lives at src/main.rs per the project plan.
+# Tooling (cargo-deny, etc.) handles this correctly with resolver = "2".
+members = [
+    "crates/mempalace-core",
+    "crates/mempalace-surreal",
+    "crates/mempalace-pg",
+    ".",
+]
+resolver = "2"
+
+[workspace.package]
 version = "0.1.0"
 edition = "2024"
 
+[workspace.dependencies]
+tokio         = { version = "1", features = ["rt", "rt-multi-thread", "macros", "sync", "io-util", "fs", "time"] }
+serde         = { version = "1", features = ["derive"] }
+serde_json    = "1"
+thiserror     = "2"
+anyhow        = "1"
+tracing       = "0.1"
+uuid          = { version = "1", features = ["v4"] }
+chrono        = { version = "0.4", features = ["serde"] }
+regex         = "1"
+async-trait   = "0.1"
+surrealdb     = { version = "2", default-features = false, features = ["kv-mem"] }
+sqlx          = { version = "0.8", features = ["postgres", "runtime-tokio", "macros", "uuid", "chrono"] }
+pgvector      = { version = "0.4", features = ["sqlx"] }
+
+[package]
+name    = "mempalace-rs"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "mempalace-rs"
+path = "src/main.rs"
+
+[lib]
+name = "mempalace_rs"
+path = "src/lib.rs"
+
 [dependencies]
+mempalace-core    = { path = "crates/mempalace-core" }
+mempalace-surreal = { path = "crates/mempalace-surreal", optional = true }
+mempalace-pg      = { path = "crates/mempalace-pg", optional = true }
+clap              = { version = "4", features = ["derive", "env"] }
+anyhow            = { workspace = true }
+tokio             = { version = "1", features = ["full"] }
+tracing           = { workspace = true }
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+axum              = { version = "0.7", features = ["macros"] }
+tower             = "0.4"
+tower-http        = { version = "0.5", features = ["cors", "trace"] }
+tokio-stream      = "0.1"
+futures-util      = "0.3"
+sha2              = "0.10"
+hex               = "0.4"
+async-trait       = { workspace = true }
+serde             = { workspace = true }
+serde_json        = { workspace = true }
+uuid              = { workspace = true }
+chrono            = { workspace = true }
+
+[dev-dependencies]
+tower             = { version = "0.4", features = ["util"] }
+mempalace-surreal = { path = "crates/mempalace-surreal", features = ["embedded", "ws"] }
+mempalace-core    = { path = "crates/mempalace-core" }
+async-trait       = { workspace = true }
+serde_json        = { workspace = true }
+assert_cmd        = "2"
+reqwest           = { version = "0.12", features = ["blocking", "json"] }
+tempfile          = "3"
+
+[features]
+default          = ["surreal-embedded"]
+surreal-embedded = ["dep:mempalace-surreal", "mempalace-surreal/embedded"]
+surreal-ws       = ["dep:mempalace-surreal", "mempalace-surreal/ws"]
+pg               = ["dep:mempalace-pg"]
+http-server      = []
+integration      = []
+wasm             = []

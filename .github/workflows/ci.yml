@@ -1,0 +1,53 @@
+name: CI
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        rust: [stable]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Test
+        run: cargo test --workspace
+      - name: Clippy
+        run: cargo clippy --workspace -- -D warnings
+      - name: Format check
+        run: cargo fmt --all -- --check
+
+  integration:
+    runs-on: ubuntu-latest
+    needs: test
+    services:
+      surrealdb:
+        image: surrealdb/surrealdb:latest
+        options: >-
+          --health-cmd "/surreal isready --conn http://localhost:8000"
+          --health-interval 5s --health-retries 10
+        ports: ["8001:8000"]
+        env:
+          SURREAL_USER: root
+          SURREAL_PASS: root
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: mempalace
+          POSTGRES_PASSWORD: mempalace
+          POSTGRES_DB: mempalace_test
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U mempalace"
+          --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Integration tests
+        run: cargo test --features integration -- --nocapture
+        env:
+          SURREAL_URL: ws://localhost:8001/rpc
+          DATABASE_URL: postgres://mempalace:mempalace@localhost:5433/mempalace_test

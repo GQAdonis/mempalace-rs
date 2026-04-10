@@ -1,0 +1,1 @@
+{"title":"Test","mapping":{"root":{"id":"root","parent":null,"message":null,"children":["node1"]},"node1":{"id":"node1","parent":"root","message":{"author":{"role":"user"},"content":{"parts":["What is Rust?"]}},"children":["node2"]},"node2":{"id":"node2","parent":"node1","message":{"author":{"role":"assistant"},"content":{"parts":["Rust is a systems language."]}},"children":[]}}}
