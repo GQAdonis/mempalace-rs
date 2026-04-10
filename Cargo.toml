@@ -38,6 +38,10 @@ edition.workspace = true
 name = "mempalace-rs"
 path = "src/main.rs"
 
+[lib]
+name = "mempalace_rs"
+path = "src/lib.rs"
+
 [dependencies]
 mempalace-core    = { path = "crates/mempalace-core" }
 mempalace-surreal = { path = "crates/mempalace-surreal", optional = true }
@@ -47,6 +51,25 @@ anyhow            = { workspace = true }
 tokio             = { version = "1", features = ["full"] }
 tracing           = { workspace = true }
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+axum              = { version = "0.7", features = ["macros"] }
+tower             = "0.4"
+tower-http        = { version = "0.5", features = ["cors", "trace"] }
+tokio-stream      = "0.1"
+futures-util      = "0.3"
+sha2              = "0.10"
+hex               = "0.4"
+async-trait       = { workspace = true }
+serde             = { workspace = true }
+serde_json        = { workspace = true }
+uuid              = { workspace = true }
+chrono            = { workspace = true }
+
+[dev-dependencies]
+tower             = { version = "0.4", features = ["util"] }
+mempalace-surreal = { path = "crates/mempalace-surreal", features = ["embedded"] }
+mempalace-core    = { path = "crates/mempalace-core" }
+async-trait       = { workspace = true }
+serde_json        = { workspace = true }
 
 [features]
 default          = ["surreal-embedded"]

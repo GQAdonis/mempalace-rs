@@ -1,3 +1,5 @@
+pub mod mcp;
+
 fn main() {
-    println!("Hello, world!");
+    println!("mempalace-rs");
 }
