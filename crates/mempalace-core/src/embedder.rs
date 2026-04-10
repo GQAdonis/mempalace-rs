@@ -41,3 +41,20 @@ impl Embedder for FastEmbedder {
         384
     }
 }
+
+/// No-op embedder — returns zero vectors. Useful for testing and CLI serve
+/// when a real embedding model is not required.
+pub struct NoOpEmbedder;
+
+#[async_trait]
+impl Embedder for NoOpEmbedder {
+    async fn embed(&self, _text: &str) -> anyhow::Result<Vec<f32>> {
+        Ok(vec![0.0; 384])
+    }
+    async fn embed_batch(&self, texts: &[&str]) -> anyhow::Result<Vec<Vec<f32>>> {
+        Ok(vec![vec![0.0; 384]; texts.len()])
+    }
+    fn dimension(&self) -> usize {
+        384
+    }
+}

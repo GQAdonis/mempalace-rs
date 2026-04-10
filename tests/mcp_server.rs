@@ -5,25 +5,16 @@ use tower::ServiceExt;
 use mempalace_rs::mcp::{build_app, new_state};
 use std::sync::Arc;
 
-struct NoOpEmbedder;
-
-#[async_trait::async_trait]
-impl mempalace_core::embedder::Embedder for NoOpEmbedder {
-    async fn embed(&self, _text: &str) -> anyhow::Result<Vec<f32>> {
-        Ok(vec![0.0; 384])
-    }
-    async fn embed_batch(&self, texts: &[&str]) -> anyhow::Result<Vec<Vec<f32>>> {
-        Ok(vec![vec![0.0; 384]; texts.len()])
-    }
-    fn dimension(&self) -> usize { 384 }
-}
-
 async fn new_state_for_test() -> mempalace_rs::mcp::AppState {
     let backend = mempalace_surreal::SurrealBackend::connect_memory("mempalace", "palace")
         .await
         .unwrap();
     let kg = mempalace_core::knowledge_graph::KnowledgeGraph::new_in_memory().unwrap();
-    new_state(Arc::new(backend), Arc::new(NoOpEmbedder), Arc::new(kg))
+    new_state(
+        Arc::new(backend),
+        Arc::new(mempalace_core::embedder::NoOpEmbedder),
+        Arc::new(kg),
+    )
 }
 
 #[tokio::test]
