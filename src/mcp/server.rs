@@ -1,20 +1,24 @@
 use std::sync::Arc;
 use axum::{Router, routing::{get, post}, extract::State, response::Json};
-use mempalace_core::{embedder::Embedder, knowledge_graph::KnowledgeGraph, storage::StorageBackend};
+use mempalace_core::{
+    embedder::Embedder,
+    knowledge_graph::KnowledgeGraphStore,
+    storage::StorageBackend,
+};
 use crate::mcp::{handlers, sse};
 
 #[derive(Clone)]
 pub struct AppState {
     pub backend: Arc<dyn StorageBackend>,
     pub embedder: Arc<dyn Embedder>,
-    pub kg: Arc<KnowledgeGraph>,
+    pub kg: Arc<dyn KnowledgeGraphStore>,
     pub tools: Arc<Vec<Box<dyn crate::mcp::tools::McpTool>>>,
 }
 
 pub fn new_state(
     backend: Arc<dyn StorageBackend>,
     embedder: Arc<dyn Embedder>,
-    kg: Arc<KnowledgeGraph>,
+    kg: Arc<dyn KnowledgeGraphStore>,
 ) -> AppState {
     AppState {
         backend,

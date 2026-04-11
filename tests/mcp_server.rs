@@ -9,7 +9,9 @@ async fn new_state_for_test() -> mempalace_rs::mcp::AppState {
     let backend = mempalace_surreal::SurrealBackend::connect_memory("mempalace", "palace")
         .await
         .unwrap();
-    let kg = mempalace_core::knowledge_graph::KnowledgeGraph::new_in_memory().unwrap();
+    let kg = mempalace_surreal::SurrealKnowledgeGraph::new_for_backend(&backend)
+        .await
+        .unwrap();
     new_state(
         Arc::new(backend),
         Arc::new(mempalace_core::embedder::NoOpEmbedder),

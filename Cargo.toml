@@ -25,7 +25,7 @@ uuid          = { version = "1", features = ["v4"] }
 chrono        = { version = "0.4", features = ["serde"] }
 regex         = "1"
 async-trait   = "0.1"
-surrealdb     = { version = "2", default-features = false, features = ["kv-mem"] }
+surrealdb     = { version = "3", default-features = false, features = ["kv-mem"] }
 sqlx          = { version = "0.8", features = ["postgres", "runtime-tokio", "macros", "uuid", "chrono"] }
 pgvector      = { version = "0.4", features = ["sqlx"] }
 
@@ -43,7 +43,7 @@ name = "mempalace_rs"
 path = "src/lib.rs"
 
 [dependencies]
-mempalace-core    = { path = "crates/mempalace-core" }
+mempalace-core    = { path = "crates/mempalace-core", default-features = false }
 mempalace-surreal = { path = "crates/mempalace-surreal", optional = true }
 mempalace-pg      = { path = "crates/mempalace-pg", optional = true }
 clap              = { version = "4", features = ["derive", "env"] }
@@ -67,7 +67,7 @@ chrono            = { workspace = true }
 [dev-dependencies]
 tower             = { version = "0.4", features = ["util"] }
 mempalace-surreal = { path = "crates/mempalace-surreal", features = ["embedded", "ws"] }
-mempalace-core    = { path = "crates/mempalace-core" }
+mempalace-core    = { path = "crates/mempalace-core", default-features = false }
 async-trait       = { workspace = true }
 serde_json        = { workspace = true }
 assert_cmd        = "2"
@@ -78,6 +78,8 @@ tempfile          = "3"
 default          = ["surreal-embedded"]
 surreal-embedded = ["dep:mempalace-surreal", "mempalace-surreal/embedded"]
 surreal-ws       = ["dep:mempalace-surreal", "mempalace-surreal/ws"]
+# Optional: SQLite-backed KG (`rusqlite`); omit for Surreal-only builds.
+kg-sqlite        = ["mempalace-core/kg-sqlite"]
 pg               = ["dep:mempalace-pg"]
 http-server      = []
 integration      = []

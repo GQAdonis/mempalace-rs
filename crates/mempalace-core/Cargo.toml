@@ -3,6 +3,11 @@ name    = "mempalace-core"
 version.workspace = true
 edition.workspace = true
 
+[features]
+default = []
+# Legacy SQLite-backed KG (`rusqlite` + bundled libsqlite3-sys).
+kg-sqlite = ["dep:rusqlite"]
+
 [dependencies]
 serde         = { workspace = true }
 serde_json    = { workspace = true }
@@ -15,7 +20,7 @@ regex         = { workspace = true }
 async-trait   = { workspace = true }
 tokio         = { workspace = true }
 dirs          = "5"
-rusqlite      = { version = "0.31", features = ["bundled"] }
+rusqlite      = { version = "0.31", optional = true, features = ["bundled"] }
 fastembed     = "4"
 walkdir       = "2"
 sha2          = "0.10"
@@ -24,5 +29,5 @@ hex           = "0.4"
 [dev-dependencies]
 tokio         = { workspace = true }
 async-trait   = { workspace = true }
-mempalace-surreal = { path = "../mempalace-surreal" }
+mempalace-surreal = { path = "../mempalace-surreal", features = ["embedded", "ws"] }
 tempfile      = "3"

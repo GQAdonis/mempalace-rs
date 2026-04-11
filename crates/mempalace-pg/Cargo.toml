@@ -7,7 +7,7 @@ edition.workspace = true
 integration = []
 
 [dependencies]
-mempalace-core  = { path = "../mempalace-core" }
+mempalace-core  = { path = "../mempalace-core", default-features = false }
 sqlx            = { version = "0.8", features = ["postgres", "runtime-tokio", "macros", "uuid", "chrono"] }
 pgvector        = { version = "0.4", features = ["sqlx"] }
 tokio           = { workspace = true }

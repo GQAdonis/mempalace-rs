@@ -120,6 +120,12 @@ pub struct SurrealBackend {
 }
 
 impl SurrealBackend {
+    /// Share the underlying Surreal handle (e.g. for [`crate::SurrealKnowledgeGraph`] on the same ns/db).
+    #[must_use]
+    pub fn surreal(&self) -> Surreal<any::Any> {
+        self.db.clone()
+    }
+
     /// Connect to an in-memory SurrealDB instance (for unit tests).
     pub async fn connect_memory(ns: &str, db_name: &str) -> anyhow::Result<Self> {
         let db = any::connect("mem://").await?;

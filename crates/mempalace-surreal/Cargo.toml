@@ -9,7 +9,7 @@ ws          = ["surrealdb/protocol-ws"]
 integration = []
 
 [dependencies]
-mempalace-core = { path = "../mempalace-core" }
+mempalace-core = { path = "../mempalace-core", default-features = false }
 surrealdb      = { version = "3", default-features = false, features = ["kv-mem", "protocol-ws"] }
 tokio          = { workspace = true }
 serde          = { workspace = true }
